@@ -1,0 +1,8 @@
+PROGRAM IFELSETEST;
+VAR X;
+BEGIN
+	IF X = 0 THEN
+		X := 1
+	ELSE
+		X := 2
+END.

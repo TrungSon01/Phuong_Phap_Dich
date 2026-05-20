@@ -1,11 +1,28 @@
 #include <stdio.h>
+#include "scanner.h"
+#include "parser.h"
 
-extern void compile(char * );
+int main(int argc, char *argv[]) {
+	const char *filename;
 
+	if (argc == 1) {
+		filename = "test.pl0";
+	} else if (argc == 2) {
+		filename = argv[1];
+	} else {
+		printf("Syntax error (SYNTAX: pl0.exe filename.pl0)\n\n");
+		return 1;
+	}
 
-int	main(int argc, char * argv[]){
-	if(argc == 1)  compile("test.pl0");
-    else if(argc == 2)  compile(argv[1]); 
-	else  printf("Syntax error (SYNTAX: pl0.exe filename.pl0)\n\n");
- 	return 0;
+	if (!initScanner(filename)) {
+		printf("File %s not found\n", filename);
+		return 1;
+	}
+
+	Token = getToken();
+	program();
+	closeScanner();
+
+	printf("Syntax analysis successful\n");
+	return 0;
 }

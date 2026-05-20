@@ -1,115 +1,189 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
-#include "scanner.h"
 #include <stdlib.h>
-#define	MAX_NUMBER_LEN   6
-#define MAX_IDENT_LEN   10
-#define KEYWORDS_COUNT  15
+#include "scanner.h"
+
 TokenType Token;
-int		  Num;
-char	  Id[MAX_IDENT_LEN + 1];
+int Num;
+char Id[MAX_IDENT_LEN + 1];
 
-FILE * f;
-char ch;
+FILE *f;
+int ch;
+int lineNo;
+int colNo;
+int tokenLine;
+int tokenCol;
 
-TokenType checkKeyword(char * str){
+Keyword keywords[KEYWORDS_COUNT] = {
+	{"BEGIN", KW_BEGIN},
+	{"CALL", KW_CALL},
+	{"CONST", KW_CONST},
+	{"DO", KW_DO},
+	{"ELSE", KW_ELSE},
+	{"END", KW_END},
+	{"FOR", KW_FOR},
+	{"IF", KW_IF},
+	{"ODD", KW_ODD},
+	{"PROCEDURE", KW_PROCEDURE},
+	{"PROGRAM", KW_PROGRAM},
+	{"THEN", KW_THEN},
+	{"TO", KW_TO},
+	{"VAR", KW_VAR},
+	{"WHILE", KW_WHILE}
+};
+
+char TabToken[][10] = {
+	"NONE", "IDENT", "NUMBER",
+	"BEGIN", "CALL", "CONST", "DO", "ELSE", "END", "FOR", "IF",
+	"ODD", "PROCEDURE", "PROGRAM", "THEN", "TO", "VAR", "WHILE",
+	"PLUS", "MINUS", "TIMES", "SLASH", "EQU", "NEQ", "LSS",
+	"LEQ", "GTR", "GEQ", "PERCENT", "LPARENT", "RPARENT",
+	"LBRACK", "RBRACK", "PERIOD", "COMMA", "SEMICOLON", "ASSIGN"
+};
+
+int initScanner(const char *filename) {
+	f = fopen(filename, "rt");
+	if (f == NULL) {
+		return 0;
+	}
+	ch = ' ';
+	lineNo = 1;
+	colNo = 0;
+	tokenLine = 1;
+	tokenCol = 0;
+	return 1;
+}
+
+void closeScanner(void) {
+	if (f != NULL) {
+		fclose(f);
+		f = NULL;
+	}
+}
+
+TokenType checkKeyword(char *str) {
 	int i;
-	for(i = 0; i < KEYWORDS_COUNT; i++){
-		if(strcmp(str, keywords[i].string) == 0)
+	for (i = 0; i < KEYWORDS_COUNT; i++) {
+		if (strcmp(str, keywords[i].string) == 0) {
 			return keywords[i].Token;
+		}
 	}
 	return TK_IDENT;
 }
 
-char getCh(){
-  return toupper(fgetc(f));
+int getCh(void) {
+	int c = fgetc(f);
+	if (c == EOF) {
+		return EOF;
+	}
+	if (c == '\n') {
+		lineNo++;
+		colNo = 0;
+	} else {
+		colNo++;
+	}
+	return toupper((unsigned char)c);
 }
 
-TokenType getToken(){
-	while((ch==' ') || ch=='\n' || (ch=='\t')) ch = getCh(); // bỏ khoảng trắng
+TokenType getToken(void) {
+	while (ch != EOF && isspace((unsigned char)ch)) {
+		ch = getCh();
+	}
 
-	if( isalpha(ch)){		// bắt đầu là một chữ cái
+	tokenLine = lineNo;
+	tokenCol = colNo;
+
+	if (ch == EOF) {
+		return TK_NONE;
+	}
+
+	if (isalpha((unsigned char)ch)) {
 		int i = 0;
-		while(isalpha(ch) || isdigit(ch)){
-			if(i < MAX_IDENT_LEN)
+		while (ch != EOF && (isalpha((unsigned char)ch) || isdigit((unsigned char)ch))) {
+			if (i < MAX_IDENT_LEN) {
 				Id[i++] = ch;
+			}
 			ch = getCh();
 		}
 		Id[i] = '\0';
 		return checkKeyword(Id);
-
-	}
-    else if( isdigit(ch)){  // bắt đầu là một chữ số
+	} else if (isdigit((unsigned char)ch)) {
 		Num = 0;
 		int len = 0;
-		while(isdigit(ch)){
+		while (ch != EOF && isdigit((unsigned char)ch)) {
 			Num = Num * 10 + (ch - '0');
 			len++;
 			ch = getCh();
 		}
-		if(len > MAX_NUMBER_LEN){
-
-            printf("ko hop le\n");
-            exit(1);
-        }
-return TK_NUMBER;
-	} 
-    else if (ch == ':') {  
+		if (len > MAX_NUMBER_LEN) {
+			printf("Invalid number length at line %d, column %d\n", tokenLine, tokenCol);
+			exit(1);
+		}
+		return TK_NUMBER;
+	} else if (ch == ':') {
 		ch = getCh();
-		if(ch == '='){
+		if (ch == '=') {
 			ch = getCh();
 			return SB_ASSIGN;
-		} else {
-			return TK_NONE;
 		}
+		return TK_NONE;
 	} else {
-		// Xử lý các ký tự đặc biệt 
 		TokenType tk = TK_NONE;
-		switch(ch){
-			case '+': tk = SB_PLUS;      break;
-			case '-': tk = SB_MINUS;     break;
-			case '*': tk = SB_TIMES;     break;
-			case '/': tk = SB_SLASH;     break;
-			case '%': tk = SB_PERCENT;   break;
-			case '=': tk = SB_EQU;       break;
-			case '<':
-				ch = getCh();
-				if(ch == '=') { tk = SB_LEQ; }
-				else if(ch == '>') { tk = SB_NEQ; }
-				else { return SB_LSS; }
-				break;
-			case '>':
-				ch = getCh();
-				if(ch == '=') { tk = SB_GEQ; }
-				else { return SB_GTR; }
-				break;
-			case '(': tk = SB_LPARENT;   break;
-			case ')': tk = SB_RPARENT;   break;
-			case '[': tk = SB_LBRACK;    break;
-			case ']': tk = SB_RBRACK;    break;
-			case '.': tk = SB_PERIOD;    break;
-			case ',': tk = SB_COMMA;     break;
-			case ';': tk = SB_SEMICOLON; break;
-			default:  tk = TK_NONE;      break;
+		switch (ch) {
+		case '+': tk = SB_PLUS; break;
+		case '-': tk = SB_MINUS; break;
+		case '*': tk = SB_TIMES; break;
+		case '/': tk = SB_SLASH; break;
+		case '%': tk = SB_PERCENT; break;
+		case '=': tk = SB_EQU; break;
+		case '<':
+			ch = getCh();
+			if (ch == '=') {
+				tk = SB_LEQ;
+			} else if (ch == '>') {
+				tk = SB_NEQ;
+			} else {
+				return SB_LSS;
+			}
+			break;
+		case '>':
+			ch = getCh();
+			if (ch == '=') {
+				tk = SB_GEQ;
+			} else {
+				return SB_GTR;
+			}
+			break;
+		case '(': tk = SB_LPARENT; break;
+		case ')': tk = SB_RPARENT; break;
+		case '[': tk = SB_LBRACK; break;
+		case ']': tk = SB_RBRACK; break;
+		case '.': tk = SB_PERIOD; break;
+		case ',': tk = SB_COMMA; break;
+		case ';': tk = SB_SEMICOLON; break;
+		default: tk = TK_NONE; break;
 		}
 		ch = getCh();
 		return tk;
 	}
 }
 
-
-void compile(char * filename){
-  	if((f = fopen(filename,"rt")) == NULL) printf("File %s not found",filename);
-  	else{
-		ch =' ';
-		do{
-		 	Token = getToken();
-			printf(" %s",TabToken[Token]);
-			if(Token == TK_IDENT) printf("(%s) \n",Id);
-			else if(Token == TK_NUMBER) printf("(%d) \n",Num);
-			else printf("\n");
-		}while(Token != TK_NONE);
+void compile(char *filename) {
+	if (!initScanner(filename)) {
+		printf("File %s not found", filename);
+	} else {
+		do {
+			Token = getToken();
+			printf(" %s", TabToken[Token]);
+			if (Token == TK_IDENT) {
+				printf("(%s) \n", Id);
+			} else if (Token == TK_NUMBER) {
+				printf("(%d) \n", Num);
+			} else {
+				printf("\n");
+			}
+		} while (Token != TK_NONE);
 	}
-  fclose(f);
+	closeScanner();
 }

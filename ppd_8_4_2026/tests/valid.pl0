@@ -1,0 +1,22 @@
+PROGRAM SAMPLE;
+CONST C = 10, D = 2;
+VAR X, Y, ARR;
+
+PROCEDURE INC;
+BEGIN
+	X := X + 1
+END;
+
+BEGIN
+	X := C;
+	Y := (X * D) % 3;
+	ARR[1] := Y;
+	IF ODD Y THEN
+		CALL INC
+	ELSE
+		Y := Y + ARR[1];
+	WHILE X < 20 DO
+		X := X + 1;
+	FOR Y := 1 TO 3 DO
+		X := X + Y
+END.
