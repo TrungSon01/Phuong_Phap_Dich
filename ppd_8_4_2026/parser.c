@@ -1,7 +1,7 @@
 #include "parser.h"
 #include "scanner.h"
+#include "error.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define MAX_SYMBOLS 256
@@ -32,7 +32,6 @@ static Symbol symTable[MAX_SYMBOLS];
 static int symCount;
 static int scopeStart[MAX_SCOPES];
 static int currentLevel;
-static int errorCount;
 
 static DataType parseExpression(void);
 static DataType parseTerm(void);
@@ -46,37 +45,6 @@ static const char *kindName(ObjectKind kind) {
 	case OBJ_PROC: return "procedure";
 	default: return "unknown";
 	}
-}
-
-static void currentTokenText(char *buffer, int size) {
-	if (Token == TK_IDENT) {
-		snprintf(buffer, size, "%s(%s)", TabToken[Token], Id);
-	} else if (Token == TK_NUMBER) {
-		snprintf(buffer, size, "%s(%d)", TabToken[Token], Num);
-	} else {
-		snprintf(buffer, size, "%s", TabToken[Token]);
-	}
-}
-
-static void addErrorAt(const char *phase, int line, int col, const char msg[]) {
-	fprintf(stderr, "%s error at line %d, column %d: %s\n", phase, line, col, msg);
-	errorCount++;
-}
-
-static void addSemanticError(int line, int col, const char msg[]) {
-	addErrorAt("Semantic", line, col, msg);
-}
-
-void error(const char msg[]) {
-	char token[64];
-	currentTokenText(token, sizeof(token));
-	fprintf(stderr, "Syntax error at line %d, column %d: %s. Current token: %s\n",
-		tokenLine, tokenCol, msg, token);
-	errorCount++;
-}
-
-int getErrorCount(void) {
-	return errorCount;
 }
 
 static void expected(TokenType expectedToken, const char msg[]) {
@@ -128,7 +96,7 @@ static void initSemantic(void) {
 	symCount = 0;
 	currentLevel = 0;
 	scopeStart[0] = 0;
-	errorCount = 0;
+	resetErrorCount();
 }
 
 static void enterScope(void) {
