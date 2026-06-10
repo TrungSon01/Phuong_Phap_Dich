@@ -1,7 +1,0 @@
-PROGRAM WHILETEST;
-VAR X;
-BEGIN
-	X := 0;
-	WHILE X < 10 DO
-		X := X + 1
-END.

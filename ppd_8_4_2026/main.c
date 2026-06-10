@@ -23,6 +23,11 @@ int main(int argc, char *argv[]) {
 	program();
 	closeScanner();
 
-	printf("Syntax analysis successful\n");
-	return 0;
+	if (getErrorCount() == 0) {
+		printf("Syntax and semantic analysis successful\n");
+		return 0;
+	}
+
+	printf("Compilation failed with %d error(s)\n", getErrorCount());
+	return 1;
 }

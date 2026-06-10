@@ -1,6 +1,0 @@
-PROGRAM MISSINGTHEN;
-VAR X;
-BEGIN
-	IF X = 1
-		X := 2
-END.

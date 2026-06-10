@@ -1,7 +1,0 @@
-PROGRAM FORTEST;
-VAR I, SUM;
-BEGIN
-	SUM := 0;
-	FOR I := 1 TO 5 DO
-		SUM := SUM + I
-END.
